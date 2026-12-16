@@ -64,12 +64,15 @@ jobs:
           old = "COPY LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md"
           new = "COPY LICENSE-MIT LICENSE-APACHE NOTICE THIRD-PARTY-NOTICES.md THIRD-PARTY-CRATES.md"
           text = path.read_text()
+          # Use BuildKit's bundled frontend and Docker Official Images on ECR Public.
+          text = text.removeprefix("# syntax=docker/dockerfile:1\n")
+          for image in ("rust", "nginx"):
+              text = text.replace(f"FROM {image}:", f"FROM public.ecr.aws/docker/library/{image}:")
           if old in text and not Path("ATTRIBUTION.md").is_file():
               if text.count(old) != 1 or not all(Path(p).is_file() for p in new.split()[1:]):
                   raise SystemExit("Review changed upstream licensing files")
-              path.write_text(text.replace(old, new))
-          else:
-              print("Using upstream Dockerfile unchanged")
+              text = text.replace(old, new)
+          path.write_text(text)
           PY
           git diff -- Dockerfile
 
